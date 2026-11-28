@@ -7,6 +7,7 @@ using UnityEditor.PackageManager;
 using UnityEditor.PackageManager.Requests;
 using UnityEngine;
 using UnityEngine.Networking;
+using Herghys.MultipleAdsManager.Runtime;
 
 namespace Herghys.MultipleAdsManager.Editor
 {
@@ -76,12 +77,17 @@ namespace Herghys.MultipleAdsManager.Editor
         {
             try
             {
-                string[] possiblePaths = new[]
+                string resolvedRoot = MultipleAdsPaths.GetResolvedPackagePath();
+                var possiblePaths = new List<string>();
+
+                if (!string.IsNullOrEmpty(resolvedRoot))
                 {
-                    "Packages/com.herghys.multipleadsmanager/package.json",
-                    Path.Combine(Application.dataPath, "Plugins/Herghys/MultipleAds/package.json"),
-                    Path.Combine(Application.dataPath, "MultipleAds/package.json")
-                };
+                    possiblePaths.Add(Path.Combine(resolvedRoot, "package.json").Replace('\\', '/'));
+                }
+
+                possiblePaths.Add("Packages/com.herghys.multipleadsmanager/package.json");
+                possiblePaths.Add(Path.Combine(Application.dataPath, "Plugins/Herghys/MultipleAds/package.json").Replace('\\', '/'));
+                possiblePaths.Add(Path.Combine(Application.dataPath, "MultipleAds/package.json").Replace('\\', '/'));
 
                 foreach (var path in possiblePaths)
                 {

@@ -37,7 +37,7 @@ namespace Herghys.MultipleAdsManager.Editor
             }
         }
 
-        [MenuItem("Window/MultipleAds Full Setup", false, 100)]
+        // Hidden from MenuItem per UI simplification — kept intact for internal/legacy compatibility.
         public static void Open()
         {
             var window = GetWindow<MultipleAdsSetupWindow>("Multiple Ads Full Setup");

@@ -36,8 +36,57 @@ namespace Herghys.MultipleAdsManager.Editor
             EditorGUILayout.Space(8);
             DrawTestDevicesSection();
 
+            EditorGUILayout.Space(8);
+            DrawPackageUpdatesSection();
+
             EditorGUILayout.Space(12);
             EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawPackageUpdatesSection()
+        {
+            EditorGUILayout.LabelField("Package Updates & Maintenance", EditorStyles.boldLabel);
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField($"Installed Version: v{MultipleAdsUpdateManager.CurrentVersion}", EditorStyles.boldLabel);
+            GUILayout.FlexibleSpace();
+
+            if (GUILayout.Button(new GUIContent("Check for Updates Now", "Query GitHub repository for newer package releases"), GUILayout.Width(170), GUILayout.Height(20)))
+            {
+                MultipleAdsUpdateManager.CheckForUpdates(silent: false);
+            }
+            EditorGUILayout.EndHorizontal();
+
+            EditorGUILayout.Space(2);
+
+            EditorGUI.BeginChangeCheck();
+            bool autoCheck = EditorGUILayout.ToggleLeft(
+                new GUIContent(" Automatically check for updates on opening MultipleAds windows", "Periodically checks GitHub for updates when opening setup windows in the background (max once per 10 minutes)."),
+                MultipleAdsUpdateManager.AutoCheckEnabled
+            );
+            if (EditorGUI.EndChangeCheck())
+            {
+                MultipleAdsUpdateManager.AutoCheckEnabled = autoCheck;
+            }
+
+            if (MultipleAdsUpdateManager.IsUpdateAvailable)
+            {
+                EditorGUILayout.Space(4);
+                EditorGUILayout.HelpBox($"A newer version (v{MultipleAdsUpdateManager.LatestVersion}) is available on GitHub!", MessageType.Info);
+                EditorGUILayout.BeginHorizontal();
+                if (GUILayout.Button(new GUIContent("Update Package to Latest", "Download and update package to latest release"), GUILayout.Height(24)))
+                {
+                    MultipleAdsUpdateManager.UpdatePackage();
+                }
+                if (GUILayout.Button(new GUIContent("View Changelog", "Open changelog on GitHub"), GUILayout.Width(120), GUILayout.Height(24)))
+                {
+                    MultipleAdsUpdateManager.OpenChangelog();
+                }
+                EditorGUILayout.EndHorizontal();
+            }
+
+            EditorGUILayout.EndVertical();
         }
 
         private void DrawAppInfoSection()

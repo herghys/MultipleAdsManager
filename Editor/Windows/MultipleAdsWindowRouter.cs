@@ -38,7 +38,7 @@ namespace Herghys.MultipleAdsManager.Editor
             return win;
         }
 
-        [MenuItem("Tools/MultipleAds/Full Setup", false, 0)]
+        // Hidden from Tools menu — kept intact for internal/legacy compatibility.
         public static void OpenSetupWindow() => OpenSetupWindow(null);
         public static void OpenSetupWindow(EditorWindow from) => OpenWindow<MultipleAdsSetupWindow>(from, "Multiple Ads Full Setup");
 
@@ -48,13 +48,13 @@ namespace Herghys.MultipleAdsManager.Editor
         public static void OpenGlobalSettings() => OpenGlobalSettings(null);
         public static void OpenGlobalSettings(EditorWindow from) => OpenWindow<MultipleAdsGlobalSettingsWindow>(from, "Global Settings");
 
-        [MenuItem("Tools/MultipleAds/Ads Placements", false, 21)]
-        public static void OpenPlacements() => OpenPlacements(null);
-        public static void OpenPlacements(EditorWindow from) => OpenWindow<MultipleAdsPlacementsWindow>(from, "Ads Placements");
-
-        [MenuItem("Tools/MultipleAds/Ad Network Modules", false, 22)]
+        [MenuItem("Tools/MultipleAds/Ad Network Modules", false, 21)]
         public static void OpenModules() => OpenModules(null);
         public static void OpenModules(EditorWindow from) => OpenWindow<MultipleAdsModulesWindow>(from, "Ad Modules");
+
+        [MenuItem("Tools/MultipleAds/Ads Units & Placements", false, 22)]
+        public static void OpenPlacements() => OpenPlacements(null);
+        public static void OpenPlacements(EditorWindow from) => OpenWindow<MultipleAdsPlacementsWindow>(from, "Ads Units & Placements");
 
         [MenuItem("Tools/MultipleAds/Active Mediation", false, 23)]
         public static void OpenMediation() => OpenMediation(null);

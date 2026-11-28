@@ -2,6 +2,21 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.5] - 2026-11-28
+### Added
+- **Shared Editor UI Design System (`MultipleAdsUIStyles`)**: Introduced dark/light-skin-aware card layouts, format badges, status pills, native Unity Android/iOS/SDK Key platform icons, and reusable inline ID input rows with Paste (auto-trimmed), Copy, and Clear controls.
+- **Real-Time ID Validation**: Added inline validation for App IDs and Ad Unit IDs to catch leading/trailing whitespace (with a 1-click **Trim** action) and swapped Google AdMob App ID (`~`) vs. Ad Unit ID (`/`) formats.
+- **Unified "Ads Units & Placements" Window**: Split into three dedicated sub-tabs — **Ad Unit IDs**, **App IDs**, and **Placement Catalog** — featuring search, format filtering, platform focus switching (`All` | `Android` | `iOS`), Expand/Collapse All, an inline Quick-Add Ad Unit form, and inline provider App ID / SDK Key editing with per-provider and bulk SDK asset synchronization.
+
+### Changed
+- **Reordered Navigation & Menus**: Placed **Modules** before **Ads Units & Placements** across the editor navigation bar and `Tools > MultipleAds` menu (`Global App` → `Modules` → `Ads Units & Placements` → `Mediation` → `Optimization`).
+- **Hidden "Full Setup Window"**: Hid the legacy Full Setup window from `Window`, `Tools > MultipleAds`, the navigation toolbar, and Inspector buttons while keeping `MultipleAdsSetupWindow` intact for internal/legacy compatibility.
+- **Streamlined Window Header & Inspectors**: Grouped secondary header maintenance tools into a compact `Tools ▾` dropdown next to `Scan`, integrated inline App ID editing into **Active Mediation**, and upgraded `BaseAdConfig`, `MultipleAdsConfig`, and `MultipleAdsManager` custom inspectors.
+
+### Fixed
+- Fixed `Object.GetInstanceID()` obsolete compilation errors (`CS0619`) on Unity 6+ by using asset-path string keys instead.
+- Fixed overlapping IMGUI labels/pills in horizontal rows and fixed the `Name` textbox and `[Custom...]` placement field inside the New Ad Unit form.
+
 ## [1.0.4] - 2026-11-08
 ### Added
 - **Ad Open Callback Overloads**: Added dedicated `onOpened` action callback overloads across `IAdProvider`, `MultipleAdsManager`, and all provider implementations/templates (`GoogleAds`, `LevelPlay`, `UnityAds`, `AppLovin`, `Vungle`, `MockAds`):
