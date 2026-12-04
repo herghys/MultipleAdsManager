@@ -242,34 +242,19 @@ namespace Herghys.MultipleAdsManager.Editor
                 if (string.IsNullOrEmpty(module.DefineSymbol) || string.IsNullOrEmpty(module.SdkInstalledSymbol))
                     continue;
 
-                bool moduleEnabled = defineList.Contains(module.DefineSymbol);
                 bool sdkPresent = IsSdkInstalled(module);
 
-                if (sdkPresent && !module.IsDefault)
-                {
-                    MultipleAdsModuleManager.EnsureModuleFiles(module);
-                    if (!moduleEnabled)
-                    {
-                        defineList.Add(module.DefineSymbol);
-                        moduleEnabled = true;
-                        changed = true;
-                        Debug.Log($"[MultipleAdsPackageManager] Detected active SDK for {module.DisplayName}. Auto-enabled module define '{module.DefineSymbol}'.");
-                    }
-                }
-
-                bool shouldHaveInstalledDefine = moduleEnabled && sdkPresent;
-
-                if (shouldHaveInstalledDefine && !defineList.Contains(module.SdkInstalledSymbol))
+                if (sdkPresent && !defineList.Contains(module.SdkInstalledSymbol))
                 {
                     defineList.Add(module.SdkInstalledSymbol);
                     changed = true;
                     Debug.Log($"[MultipleAdsPackageManager] Detected active SDK for {module.DisplayName}. Added define '{module.SdkInstalledSymbol}'.");
                 }
-                else if (!shouldHaveInstalledDefine && defineList.Contains(module.SdkInstalledSymbol))
+                else if (!sdkPresent && defineList.Contains(module.SdkInstalledSymbol))
                 {
                     defineList.Remove(module.SdkInstalledSymbol);
                     changed = true;
-                    Debug.Log($"[MultipleAdsPackageManager] SDK not detected or module disabled for {module.DisplayName}. Removed define '{module.SdkInstalledSymbol}'.");
+                    Debug.Log($"[MultipleAdsPackageManager] SDK not detected for {module.DisplayName}. Removed define '{module.SdkInstalledSymbol}'.");
                 }
             }
 

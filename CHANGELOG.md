@@ -2,6 +2,10 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.6] - 2026-12-04
+### Fixed
+- **Module Disable Button**: Fixed an issue in `MultipleAdsPackageManager.SyncSdkInstalledDefines()` where disabling an ad module whose SDK is installed would immediately re-enable its scripting define symbol on rescan. `SyncSdkInstalledDefines()` now only manages `<SDK>_SDK_INSTALLED` defines independently of module enable/disable state.
+
 ## [1.0.5] - 2026-11-28
 ### Added
 - **Shared Editor UI Design System (`MultipleAdsUIStyles`)**: Introduced dark/light-skin-aware card layouts, format badges, status pills, native Unity Android/iOS/SDK Key platform icons, and reusable inline ID input rows with Paste (auto-trimmed), Copy, and Clear controls.

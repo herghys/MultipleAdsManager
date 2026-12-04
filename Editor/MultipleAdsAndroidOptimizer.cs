@@ -463,7 +463,10 @@ namespace Herghys.MultipleAdsManager.Editor
                 if (startIndex >= 0 && endIndex > startIndex)
                 {
                     endIndex += ManifestEndMarker.Length;
-                    string updated = existingXml.Substring(0, startIndex).TrimEnd() + "\n" + blockContent + existingXml.Substring(endIndex).TrimStart();
+                    string afterBlock = existingXml.Substring(endIndex).TrimStart();
+                    string indent = afterBlock.StartsWith("<application", StringComparison.OrdinalIgnoreCase) ? "    " : "";
+                    string updated = existingXml.Substring(0, startIndex).TrimEnd() + "\n" + blockContent + indent + afterBlock;
+                    updated = EnsureLauncherActivityInManifest(updated);
                     File.WriteAllText(ManifestPath, updated);
                     Debug.Log($"[MultipleAdsAndroidOptimizer] Updated MultipleAds section in existing {ManifestPath}.");
                 }
@@ -473,6 +476,7 @@ namespace Herghys.MultipleAdsManager.Editor
                     if (appTagIndex >= 0)
                     {
                         string updated = existingXml.Substring(0, appTagIndex) + blockContent + "\n    " + existingXml.Substring(appTagIndex);
+                        updated = EnsureLauncherActivityInManifest(updated);
                         File.WriteAllText(ManifestPath, updated);
                         Debug.Log($"[MultipleAdsAndroidOptimizer] Injected MultipleAds permission removal tags into existing {ManifestPath} before <application>.");
                     }
@@ -482,6 +486,7 @@ namespace Herghys.MultipleAdsManager.Editor
                         if (closingManifest >= 0)
                         {
                             string updated = existingXml.Substring(0, closingManifest) + blockContent + "\n" + existingXml.Substring(closingManifest);
+                            updated = EnsureLauncherActivityInManifest(updated);
                             File.WriteAllText(ManifestPath, updated);
                             Debug.Log($"[MultipleAdsAndroidOptimizer] Injected MultipleAds permission removal tags into existing {ManifestPath}.");
                         }
@@ -498,13 +503,91 @@ namespace Herghys.MultipleAdsManager.Editor
                 sb.AppendLine();
                 sb.Append(blockContent);
                 sb.AppendLine();
-                sb.AppendLine("    <application>");
-                sb.AppendLine("    </application>");
+                sb.AppendLine(GetDefaultApplicationBlock());
                 sb.AppendLine("</manifest>");
 
                 File.WriteAllText(ManifestPath, sb.ToString());
                 Debug.Log($"[MultipleAdsAndroidOptimizer] Created {ManifestPath} with MultipleAds template rules.");
             }
+        }
+
+        private static string EnsureLauncherActivityInManifest(string xml)
+        {
+            if (string.IsNullOrEmpty(xml)) return xml;
+
+            bool hasLauncher = xml.IndexOf("android.intent.category.LAUNCHER", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool hasActivity = xml.IndexOf("<activity", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (hasLauncher || hasActivity)
+            {
+                return xml;
+            }
+
+            // Replace an empty <application>...</application> or <application /> block with the default Unity launcher activity.
+            var emptyAppRegex = new Regex(@"<application\b[^>]*>\s*</application>|<application\b[^>]*/>", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            if (emptyAppRegex.IsMatch(xml))
+            {
+                Debug.LogWarning($"[MultipleAdsAndroidOptimizer] {ManifestPath} had an empty <application> with no launcher activity. Restoring default Unity launcher activity.");
+                return emptyAppRegex.Replace(xml, GetDefaultApplicationBlock().TrimStart(), 1);
+            }
+
+            int closingManifest = xml.LastIndexOf("</manifest>", StringComparison.OrdinalIgnoreCase);
+            if (closingManifest >= 0 && xml.IndexOf("<application", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                Debug.LogWarning($"[MultipleAdsAndroidOptimizer] {ManifestPath} was missing an <application> launcher block. Restoring default Unity launcher activity.");
+                return xml.Substring(0, closingManifest) + GetDefaultApplicationBlock() + "\n" + xml.Substring(closingManifest);
+            }
+
+            return xml;
+        }
+
+        private static string GetDefaultApplicationBlock()
+        {
+            bool useGameActivity = false;
+#if UNITY_2023_1_OR_NEWER
+            useGameActivity = (PlayerSettings.Android.applicationEntry & AndroidApplicationEntry.GameActivity) != 0;
+#endif
+            if (useGameActivity)
+            {
+                return
+@"    <application android:isGame=""true""
+                 android:appCategory=""game""
+                 android:hardwareAccelerated=""true""
+                 android:resizeableActivity=""false"">
+        <activity android:name=""com.unity3d.player.UnityPlayerGameActivity""
+                  android:theme=""@style/BaseUnityGameActivityTheme""
+                  android:exported=""true""
+                  android:hardwareAccelerated=""true""
+                  tools:replace=""android:hardwareAccelerated""
+                  android:launchMode=""singleTask""
+                  android:configChanges=""mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|layoutDirection|fontScale|colorMode|density"">
+            <intent-filter>
+                <action android:name=""android.intent.action.MAIN"" />
+                <category android:name=""android.intent.category.LAUNCHER"" />
+            </intent-filter>
+            <meta-data android:name=""android.app.lib_name"" android:value=""game"" />
+        </activity>
+    </application>";
+            }
+
+            return
+@"    <application android:isGame=""true""
+                 android:appCategory=""game""
+                 android:hardwareAccelerated=""true""
+                 android:resizeableActivity=""false"">
+        <activity android:name=""com.unity3d.player.UnityPlayerActivity""
+                  android:theme=""@style/UnityThemeSelector""
+                  android:exported=""true""
+                  android:hardwareAccelerated=""true""
+                  tools:replace=""android:hardwareAccelerated""
+                  android:launchMode=""singleTask""
+                  android:configChanges=""mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|layoutDirection|fontScale|colorMode|density"">
+            <intent-filter>
+                <action android:name=""android.intent.action.MAIN"" />
+                <category android:name=""android.intent.category.LAUNCHER"" />
+            </intent-filter>
+            <meta-data android:name=""unityplayer.UnityActivity"" android:value=""true"" />
+        </activity>
+    </application>";
         }
 
         public static int CopyPackageTemplatesToAssets(bool overwrite = false)
