@@ -2,6 +2,15 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.7] - 2026-12-05
+### Added
+- **AdMob Batch Creator Userscript (`Tools/admob-batch-creator.user.js`)**: Added a Tampermonkey/Violentmonkey browser userscript for `https://apps.admob.com/*` with a floating collapsible Shadow-DOM drawer UI for setting up Android/iOS apps (live store search or non-live apps + COPPA `targetAdsForChildren`), batch-creating multiple ad units (`Banner`, `Interstitial`, `Rewarded`, `RewardedInterstitial`, `AppOpen`) with Reward Name & Count support, auto-capturing generated App IDs and Ad Unit IDs into persistent local storage, scraping existing AdMob pages, and exporting per-App JSON files.
+- **Per-App JSON Configuration Support (`MultipleAdsAppJson`)**: Added a `JsonUtility`-compatible per-App JSON schema (`Runtime/Config/MultipleAdsAppJson.cs`) with `FromJson`, `ToJson`, `FromConfig`, and `ApplyTo` helpers, plus optional `AppJsonConfig` (`TextAsset`) and `ApplyJsonOnInitialize` runtime clone loading on `MultipleAdsConfig` and `MultipleAdsManager`.
+- **Editor JSON Import / Export Sub-Tab**: Added a **JSON Import / Export** sub-tab inside `MultipleAdsPlacementsWindow` supporting `.json` file import, clipboard paste import, Merge vs. Replace modes, optional automatic `PlayerSettings` & external SDK synchronization, per-network JSON export, and a 1-click **Reveal `.user.js`** shortcut.
+
+### Fixed
+- **Android Build Compatibility for Disabled Ad Providers**: Fixed an issue in `MultipleAdsAndroidOptimizer` where disabling an ad provider (`GoogleAds`, `LevelPlay`, `AppLovin`, `UnityAds`, or `Vungle`) without uninstalling its Unity SDK package would strip its core native Gradle AAR dependencies from `mainTemplate.gradle` (and `IronSourceSDKDependencies.xml` for LevelPlay), causing Java/Kotlin bridge compilation errors (`package ... does not exist`) during Android builds. Core native SDK dependencies are now preserved whenever the Unity SDK package is still installed, while unused mediation adapters (`admob-adapter`, `applovin-adapter`, `unityads-adapter`) continue to be stripped safely.
+
 ## [1.0.6] - 2026-12-04
 ### Fixed
 - **Module Disable Button**: Fixed an issue in `MultipleAdsPackageManager.SyncSdkInstalledDefines()` where disabling an ad module whose SDK is installed would immediately re-enable its scripting define symbol on rescan. `SyncSdkInstalledDefines()` now only manages `<SDK>_SDK_INSTALLED` defines independently of module enable/disable state.

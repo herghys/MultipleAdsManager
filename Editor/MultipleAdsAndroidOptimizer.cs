@@ -50,15 +50,35 @@ namespace Herghys.MultipleAdsManager.Editor
             bool hasVungle = defineList.Contains("VUNGLE_ADS");
             bool hasUnityAds = defineList.Contains("UNITY_ADS");
 
+            bool googleSdkInstalled = IsSdkInstalled("GoogleAds");
+            bool levelPlaySdkInstalled = IsSdkInstalled("LevelPlay");
+            bool appLovinSdkInstalled = IsSdkInstalled("AppLovin");
+            bool vungleSdkInstalled = IsSdkInstalled("Vungle");
+            bool unityAdsSdkInstalled = IsSdkInstalled("UnityAds");
+
             MultipleAdsConfig config = GetConfig();
             bool targetChildren = config != null && config.TargetAdsForChildren;
 
-            int disabledXmlCount = SyncAdapterXmlFiles(hasGoogle, hasLevelPlay, hasAppLovin, hasUnityAds);
-            int strippedGradleDeps = CleanMainTemplateGradle(hasGoogle, hasLevelPlay, hasAppLovin, hasUnityAds, hasVungle);
+            int disabledXmlCount = SyncAdapterXmlFiles(hasGoogle, hasLevelPlay, hasAppLovin, hasUnityAds, levelPlaySdkInstalled);
+            int strippedGradleDeps = CleanMainTemplateGradle(
+                hasGoogle, hasLevelPlay, hasAppLovin, hasUnityAds, hasVungle,
+                googleSdkInstalled, levelPlaySdkInstalled, appLovinSdkInstalled, unityAdsSdkInstalled, vungleSdkInstalled);
             AppendProguardRules(defineList, config);
             AppendAndroidManifest(config);
 
             AssetDatabase.Refresh();
+
+            var disabledButInstalled = new List<string>();
+            if (!hasGoogle && googleSdkInstalled) disabledButInstalled.Add("GoogleAds");
+            if (!hasLevelPlay && levelPlaySdkInstalled) disabledButInstalled.Add("LevelPlay");
+            if (!hasAppLovin && appLovinSdkInstalled) disabledButInstalled.Add("AppLovin");
+            if (!hasVungle && vungleSdkInstalled) disabledButInstalled.Add("Vungle");
+            if (!hasUnityAds && unityAdsSdkInstalled) disabledButInstalled.Add("UnityAds");
+
+            if (disabledButInstalled.Count > 0)
+            {
+                Debug.Log($"[MultipleAdsAndroidOptimizer] Kept core native Gradle dependencies for disabled provider(s) whose Unity SDK is still installed ({string.Join(", ", disabledButInstalled)}) so Android Java/Kotlin bridge files compile. Use 'Remove' in MultipleAds Modules to uninstall the SDK and strip its core AAR.");
+            }
 
             string reportMsg = $"MultipleAds Android Optimization complete:\n" +
                                $"• Active Defines: {(hasGoogle ? "GoogleAds " : "")}{(hasLevelPlay ? "LevelPlay " : "")}{(hasAppLovin ? "AppLovin " : "")}{(hasVungle ? "Vungle " : "")}{(hasUnityAds ? "UnityAds " : "")}\n" +
@@ -75,7 +95,18 @@ namespace Herghys.MultipleAdsManager.Editor
             }
         }
 
-        public static int SyncAdapterXmlFiles(bool hasGoogle, bool hasLevelPlay, bool hasAppLovin, bool hasUnityAds)
+        private static bool IsSdkInstalled(string moduleId)
+        {
+            var module = MultipleAdsModuleManager.GetModule(moduleId);
+            return module != null && MultipleAdsPackageManager.IsSdkInstalledAuto(module);
+        }
+
+        public static int SyncAdapterXmlFiles(
+            bool hasGoogle,
+            bool hasLevelPlay,
+            bool hasAppLovin,
+            bool hasUnityAds,
+            bool levelPlaySdkInstalled = false)
         {
             int modifiedCount = 0;
 
@@ -84,7 +115,7 @@ namespace Herghys.MultipleAdsManager.Editor
             modifiedCount += SetXmlFileState("ISAdMobAdapterDependencies.xml", hasLevelPlay && hasGoogle);
             modifiedCount += SetXmlFileState("ISAppLovinAdapterDependencies.xml", hasLevelPlay && hasAppLovin);
             modifiedCount += SetXmlFileState("ISUnityAdsAdapterDependencies.xml", hasLevelPlay && hasUnityAds);
-            modifiedCount += SetXmlFileState("IronSourceSDKDependencies.xml", hasLevelPlay);
+            modifiedCount += SetXmlFileState("IronSourceSDKDependencies.xml", hasLevelPlay || levelPlaySdkInstalled);
 
             return modifiedCount;
         }
@@ -130,7 +161,17 @@ namespace Herghys.MultipleAdsManager.Editor
             return 0;
         }
 
-        public static int CleanMainTemplateGradle(bool hasGoogle, bool hasLevelPlay, bool hasAppLovin, bool hasUnityAds, bool hasVungle)
+        public static int CleanMainTemplateGradle(
+            bool hasGoogle,
+            bool hasLevelPlay,
+            bool hasAppLovin,
+            bool hasUnityAds,
+            bool hasVungle,
+            bool googleSdkInstalled = false,
+            bool levelPlaySdkInstalled = false,
+            bool appLovinSdkInstalled = false,
+            bool unityAdsSdkInstalled = false,
+            bool vungleSdkInstalled = false)
         {
             if (!File.Exists(MainTemplatePath)) return 0;
 
@@ -163,32 +204,45 @@ namespace Herghys.MultipleAdsManager.Editor
 
                     bool shouldRemove = false;
 
-                    // AppLovin adapter
-                    if (!hasAppLovin && (trimmed.Contains("applovin-adapter") || trimmed.Contains("com.applovin:")))
+                    // Mediation adapters (safe to strip whenever either side is disabled)
+                    if ((!hasAppLovin || !hasLevelPlay) && trimmed.Contains("applovin-adapter"))
                     {
                         shouldRemove = true;
                     }
 
-                    // UnityAds adapter
-                    if (!hasUnityAds && (trimmed.Contains("unityads-adapter") || trimmed.Contains("com.unity3d.ads:unity-ads")))
+                    if ((!hasUnityAds || !hasLevelPlay) && trimmed.Contains("unityads-adapter"))
                     {
                         shouldRemove = true;
                     }
 
-                    // AdMob adapter
                     if ((!hasGoogle || !hasLevelPlay) && trimmed.Contains("admob-adapter"))
                     {
                         shouldRemove = true;
                     }
 
-                    // Google Mobile Ads standalone SDK
-                    if (!hasGoogle && (trimmed.Contains("play-services-ads:") || trimmed.Contains("user-messaging-platform")))
+                    // Core native SDKs: only strip when disabled AND the Unity SDK package is not installed,
+                    // otherwise the installed package's Android Java/Kotlin bridge files fail to compile.
+                    if (!hasAppLovin && !appLovinSdkInstalled && trimmed.Contains("com.applovin:"))
                     {
                         shouldRemove = true;
                     }
 
-                    // LevelPlay mediation SDK
-                    if (!hasLevelPlay && (trimmed.Contains("mediation-sdk") || trimmed.Contains("play-services-ads-identifier")))
+                    if (!hasUnityAds && !unityAdsSdkInstalled && trimmed.Contains("com.unity3d.ads:unity-ads"))
+                    {
+                        shouldRemove = true;
+                    }
+
+                    if (!hasGoogle && !googleSdkInstalled && (trimmed.Contains("play-services-ads:") || trimmed.Contains("user-messaging-platform")))
+                    {
+                        shouldRemove = true;
+                    }
+
+                    if (!hasLevelPlay && !levelPlaySdkInstalled && (trimmed.Contains("mediation-sdk") || trimmed.Contains("play-services-ads-identifier")))
+                    {
+                        shouldRemove = true;
+                    }
+
+                    if (!hasVungle && !vungleSdkInstalled && (trimmed.Contains("com.vungle:") || trimmed.Contains("vungle-ads")))
                     {
                         shouldRemove = true;
                     }

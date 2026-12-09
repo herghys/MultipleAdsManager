@@ -102,6 +102,13 @@ namespace Herghys.MultipleAdsManager.Runtime
         [Tooltip("Individual ScriptableObject configs for each active ad network (GoogleAds, LevelPlay, AppLovin, Vungle, UnityAds).")]
         [SerializeField] private List<BaseAdConfig> providerConfigs = new List<BaseAdConfig>();
 
+        [Header("JSON Configuration (Optional)")]
+        [Tooltip("Optional per-App JSON file (e.g. exported from the AdMob Batch Creator userscript). Can be imported in Editor or applied automatically at runtime.")]
+        [SerializeField] private TextAsset appJsonConfig;
+
+        [Tooltip("When enabled and App Json Config is assigned, applies the JSON app IDs, COPPA flag, and ad units automatically when MultipleAdsManager initializes.")]
+        [SerializeField] private bool applyJsonOnInitialize = false;
+
         public static MultipleAdsConfig ActiveConfig { get; internal set; }
 
         public string GlobalAppName { get => globalAppName; set => globalAppName = value; }
@@ -152,6 +159,45 @@ namespace Herghys.MultipleAdsManager.Runtime
         public List<string> AdPlacementsCatalog => adPlacementsCatalog;
         public List<AdsTypeEntry> AdEntries => adEntries;
         public List<BaseAdConfig> ProviderConfigs => providerConfigs;
+
+        public TextAsset AppJsonConfig { get => appJsonConfig; set => appJsonConfig = value; }
+        public bool ApplyJsonOnInitialize { get => applyJsonOnInitialize; set => applyJsonOnInitialize = value; }
+
+        public MultipleAdsJsonImportResult ApplyAppJson(string json, bool replaceExistingEntries = false)
+        {
+            var data = MultipleAdsAppJson.FromJson(json);
+            return data.ApplyTo(this, replaceExistingEntries);
+        }
+
+        public MultipleAdsJsonImportResult ApplyAssignedJson(bool replaceExistingEntries = false)
+        {
+            if (appJsonConfig == null || string.IsNullOrWhiteSpace(appJsonConfig.text))
+            {
+                return default;
+            }
+            return ApplyAppJson(appJsonConfig.text, replaceExistingEntries);
+        }
+
+        public string ExportAppJson(AdNetworkType network = AdNetworkType.GoogleAds, bool prettyPrint = true)
+        {
+            return MultipleAdsAppJson.FromConfig(this, network).ToJson(prettyPrint);
+        }
+
+        public MultipleAdsConfig CreateRuntimeClone()
+        {
+            var clone = Instantiate(this);
+            if (clone.providerConfigs != null)
+            {
+                for (int i = 0; i < clone.providerConfigs.Count; i++)
+                {
+                    if (clone.providerConfigs[i] != null)
+                    {
+                        clone.providerConfigs[i] = Instantiate(clone.providerConfigs[i]);
+                    }
+                }
+            }
+            return clone;
+        }
 
         public BaseAdConfig GetConfig(AdNetworkType type)
         {

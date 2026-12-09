@@ -126,6 +126,21 @@ namespace Herghys.MultipleAdsManager
                 }
             }
 
+            if (config.ApplyJsonOnInitialize && config.AppJsonConfig != null && !string.IsNullOrWhiteSpace(config.AppJsonConfig.text))
+            {
+                try
+                {
+                    // Clone at runtime so ScriptableObject assets are not mutated during Editor Play Mode.
+                    config = config.CreateRuntimeClone();
+                    var importResult = config.ApplyAssignedJson(replaceExistingEntries: false);
+                    Debug.Log($"[MultipleAdsManager] Applied runtime JSON config '{config.AppJsonConfig.name}': {importResult}");
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogError($"[MultipleAdsManager] Failed to apply assigned AppJsonConfig '{config.AppJsonConfig.name}': {ex.Message}");
+                }
+            }
+
             MultipleAdsConfig.ActiveConfig = config;
 
             var activeConfigs = config.GetActiveConfigs();
